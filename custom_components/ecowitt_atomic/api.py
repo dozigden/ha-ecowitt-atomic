@@ -92,15 +92,27 @@ class EcowittApiClient:
                 allow_redirects=False,
             ) as response:
                 if response.status != HTTPStatus.OK:
-                    raise GatewayError(f"Gateway returned HTTP {response.status}")
+                    raise GatewayError(
+                        f"{endpoint}: gateway returned HTTP {response.status}"
+                    )
                 payload: object = await response.json()
-        except (
-            TimeoutError,
-            aiohttp.ClientError,
-            json.JSONDecodeError,
-            UnicodeError,
-        ) as err:
-            raise GatewayError("Could not read gateway JSON") from err
+        except TimeoutError as err:
+            raise GatewayError(f"{endpoint}: request timed out") from err
+        except aiohttp.ClientConnectionError as err:
+            raise GatewayError(f"{endpoint}: connection failed") from err
+        except aiohttp.ClientPayloadError as err:
+            raise GatewayError(f"{endpoint}: response body read failed") from err
+        except aiohttp.ContentTypeError as err:
+            raise GatewayError(f"{endpoint}: unexpected response content type") from err
+        except json.JSONDecodeError as err:
+            raise GatewayError(
+                f"{endpoint}: invalid JSON response "
+                f"(line {err.lineno}, column {err.colno})"
+            ) from err
+        except UnicodeError as err:
+            raise GatewayError(f"{endpoint}: response text decoding failed") from err
+        except aiohttp.ClientError as err:
+            raise GatewayError(f"{endpoint}: HTTP client error") from err
         if self._captured_responses is not None:
             self._captured_responses[endpoint] = deepcopy(payload)
         return payload
@@ -108,17 +120,19 @@ class EcowittApiClient:
     async def _get_object(self, endpoint: str) -> dict[str, object]:
         payload = await self._get(endpoint)
         if not is_json_object(payload):
-            raise GatewayError("Gateway returned an unexpected JSON structure")
+            raise GatewayError(f"{endpoint}: unexpected JSON structure")
         return payload
 
     async def _get_records(self, endpoint: str) -> list[dict[str, object]]:
         payload = await self._get(endpoint)
         if not isinstance(payload, list):
-            raise GatewayError("Invalid Ecowitt sensor metadata list")
+            raise GatewayError(f"{endpoint}: invalid Ecowitt sensor metadata list")
         records: list[dict[str, object]] = []
         for record in payload:
             if not is_json_object(record):
-                raise GatewayError("Invalid Ecowitt sensor metadata record")
+                raise GatewayError(
+                    f"{endpoint}: invalid Ecowitt sensor metadata record"
+                )
             records.append(record)
         return records
 
@@ -158,9 +172,9 @@ class EcowittApiClient:
         # Older firmware uses the specification's two pages without this field.
         raw_pages = version.get("sensorid_page", "2")
         if isinstance(raw_pages, bool) or not isinstance(raw_pages, (str, int)):
-            raise GatewayError("Invalid Ecowitt sensor page count")
+            raise GatewayError("get_version: invalid Ecowitt sensor page count")
         if not re.fullmatch(r"[0-9]+", str(raw_pages)) or not 1 <= int(raw_pages) <= 16:
-            raise GatewayError("Invalid Ecowitt sensor page count")
+            raise GatewayError("get_version: invalid Ecowitt sensor page count")
         registrations: list[dict[str, object]] = []
         for page in range(1, int(raw_pages) + 1):
             registrations.extend(

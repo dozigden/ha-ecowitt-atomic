@@ -212,25 +212,58 @@ async def test_invalid_mac_blocks_identification(hass, aioclient_mock, value):
 
 
 @pytest.mark.parametrize(
-    "kwargs",
+    ("kwargs", "message"),
     [
-        {"status": 503},
-        {"status": 302},
-        {"text": "not json"},
-        {"json": []},
-        {"json": "gateway.example"},
-        {"json": 123},
-        {"json": False},
-        {"exc": aiohttp.ClientConnectionError()},
-        {"exc": TimeoutError()},
+        ({"status": 503, "text": "private response body"}, "gateway returned HTTP 503"),
+        ({"status": 302}, "gateway returned HTTP 302"),
+        ({"text": "private response body"}, "invalid JSON response (line 1, column 1)"),
+        ({"text": '{\n  "reading": }'}, "invalid JSON response (line 2, column 14)"),
+        ({"json": []}, "unexpected JSON structure"),
+        ({"json": "gateway.example"}, "unexpected JSON structure"),
+        ({"json": 123}, "unexpected JSON structure"),
+        ({"json": False}, "unexpected JSON structure"),
+        (
+            {"exc": aiohttp.ClientConnectionError("private exception detail")},
+            "connection failed",
+        ),
+        ({"exc": TimeoutError("private exception detail")}, "request timed out"),
+        (
+            {"exc": aiohttp.ServerTimeoutError("private exception detail")},
+            "request timed out",
+        ),
+        (
+            {"exc": aiohttp.ClientPayloadError("private exception detail")},
+            "response body read failed",
+        ),
+        (
+            {
+                "exc": aiohttp.ContentTypeError(
+                    None, (), message="private exception detail"
+                )
+            },
+            "unexpected response content type",
+        ),
+        (
+            {
+                "text": "é private response body",
+                "headers": {"Content-Type": "application/json; charset=ascii"},
+            },
+            "response text decoding failed",
+        ),
+        ({"exc": aiohttp.ClientError("private exception detail")}, "HTTP client error"),
     ],
 )
-async def test_bad_http_response(hass, aioclient_mock, kwargs):
-    """Report HTTP and decoding failures as gateway errors."""
+async def test_bad_http_response(hass, aioclient_mock, kwargs, message):
+    """Identify failure category and endpoint without response or exception contents."""
     aioclient_mock.get(f"{BASE_URL}/get_livedata_info", **kwargs)
     client = EcowittApiClient(BASE_URL, async_get_clientsession(hass))
-    with pytest.raises(GatewayError):
+    with pytest.raises(GatewayError) as error:
         await client.async_get_live_data()
+    assert str(error.value) == f"get_livedata_info: {message}"
+    assert "private" not in str(error.value)
+    assert BASE_URL not in str(error.value)
+    if "exc" in kwargs:
+        assert error.value.__cause__ is kwargs["exc"]
 
 
 @pytest.mark.parametrize("version", ["unexpected", None])

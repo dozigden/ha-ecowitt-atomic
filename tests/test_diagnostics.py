@@ -84,16 +84,32 @@ async def test_raw_batch_download(
 
 
 @pytest.mark.parametrize(
-    ("kwargs", "captured"),
+    ("kwargs", "captured", "message"),
     [
-        ({"status": 500, "text": "private error body"}, False),
-        ({"text": "not JSON"}, False),
-        ({"exc": TimeoutError()}, False),
-        ({"json": {"unexpected": ["shape"]}}, True),
+        (
+            {"status": 500, "text": "private error body"},
+            False,
+            "gateway returned HTTP 500",
+        ),
+        ({"text": "not JSON"}, False, "invalid JSON response (line 1, column 1)"),
+        ({"exc": TimeoutError()}, False, "request timed out"),
+        (
+            {"json": {"unexpected": ["shape"]}},
+            True,
+            "invalid Ecowitt sensor metadata list",
+        ),
     ],
 )
 async def test_failed_batch_and_recovery(
-    hass, loaded_raw_gateway, aioclient_mock, raw_responses, freezer, kwargs, captured
+    hass,
+    loaded_raw_gateway,
+    aioclient_mock,
+    raw_responses,
+    freezer,
+    caplog,
+    kwargs,
+    captured,
+    message,
 ):
     """Replace old responses after failure, retaining decoded malformed JSON."""
     coordinator = loaded_raw_gateway.runtime_data.coordinator
@@ -106,6 +122,12 @@ async def test_failed_batch_and_recovery(
     await coordinator.async_refresh()
     diagnostics = await async_get_config_entry_diagnostics(hass, loaded_raw_gateway)
     raw = diagnostics["raw_api"]
+    assert str(coordinator.last_exception) == f"{failed_endpoint}: {message}"
+    assert (
+        f"Error fetching ecowitt_atomic data: {failed_endpoint}: {message}"
+        in caplog.text
+    )
+    assert "private error body" not in caplog.text
     assert not diagnostics["last_poll_successful"]
     assert not raw["complete"]
     assert raw["captured_at"] == "2026-10-17T12:00:01+00:00"

@@ -1,6 +1,6 @@
 # Ecowitt Atomic — project notes
 
-Last updated: 2026-11-12
+Last updated: 2026-11-15
 
 ## Keeping these notes current
 
@@ -13,6 +13,71 @@ Project-specific agent instructions live in `AGENTS.md`. Keep machine-specific
 infrastructure addresses, configuration, and connectivity findings in
 [`.local/INFRASTRUCTURE.md`](.local/INFRASTRUCTURE.md). The entire `.local/`
 directory is excluded from Git; keep shared project notes free of those details.
+
+## HA polling log finding — 2026-11-15
+
+- Read-only Jenkins inspection found the deployment job successful at current
+  published commit `4b182b0`, with a healthy HA container. The HA log-check job is
+  unstable because its preceding-24-hour report includes one Atomic error from
+  2026-11-14 10:12:02 UTC: `Could not read gateway JSON`.
+- That message covers timeouts, aiohttp client failures and JSON/encoding errors;
+  it does not identify the endpoint or underlying category. One recorded error
+  does not prove one failed poll: HA's coordinator logs on transition to failure,
+  suppresses repeated errors, and logs recovery at INFO. The warnings-only
+  artifact therefore cannot establish whether polling has recovered.
+- The user's subsequent lab report confirms recovery through sensor history:
+  all 98 entities became unavailable at 2026-11-14 10:12:02 UTC and recovered
+  at 10:14:03, an interruption of approximately 2 minutes 1 second. At 07:47
+  on 2026-11-15 all had valid recorded states and fresh updates, with no subsequent
+  unavailable episodes. No recovery log exists because INFO is below the lab's
+  logging threshold. Jenkins yellow reflects the historical 24-hour window.
+  No recovery fix is indicated by this evidence. No host access,
+  infrastructure edits or job triggers were performed here; build references
+  remain in local infrastructure notes.
+- At the user's request, replaced the generic request error with endpoint-specific
+  categories: timeout, connection failure, response-body read failure, unexpected
+  content type, JSON decoding failure (with line/column), text decoding failure,
+  and remaining HTTP client errors. HTTP status and JSON-shape/metadata validation
+  errors also identify the endpoint, including registration page query strings.
+  Error messages omit response bodies, gateway URLs and original exception text.
+  Exception chaining is retained; polling/recovery behaviour is unchanged.
+- All 445 tests, Ruff, formatting, strict mypy and packaging/translation checks
+  pass; the optional FacoWitt module is skipped without its separate installation.
+  Regression coverage checks category distinctions, decoding locations, endpoint
+  attribution, and propagation to HA's coordinator log. The user approved
+  committing and pushing the changes on 2026-11-15.
+
+## FacoWitt simulator extraction — 2026-11-12
+
+- The interactive Ecowitt LAN HTTP simulator was developed here, then extracted
+  before its first commit at the user's request. Its standalone name/package is
+  **FacoWitt** (`facowitt`); repository: https://github.com/dozigden/facowitt,
+  kept private as requested. Simulator model, protocol renderer, compact card UI,
+  presets, packaging, standalone tests and CI now belong to that project.
+- The prototype supported conventional WH69 arrays, WH31, WH51 and WH34, editable
+  readings/diagnostics, omitted readings, reporting pauses, registrations and
+  channel metadata, saved scenarios and a standard-library core. Protocol source
+  references and limitations are maintained in FacoWitt's own documentation.
+- Removed the prototype package, launcher and temporary aiohttp/mypy dependency
+  additions from Atomic. No integration runtime code changed. Atomic retains an
+  optional interoperability test in `tests/test_facowitt.py` and instructions in
+  `docs/development.md`. Public Atomic CI does not require private repo access;
+  the optional check runs with an installed FacoWitt package or a local checkout.
+- FacoWitt passes four standalone tests on Python 3.12 and 3.14, Ruff, formatting,
+  strict mypy and JavaScript syntax checks. Wheel/sdist builds succeeded; the
+  wheel includes the branded static assets and command-line entry point, and no
+  local state or Home Assistant dependency. Atomic's normal checks pass 439 tests
+  with the optional module skipped, and the optional HA interoperability test
+  passes when run against the built FacoWitt wheel and the standalone checkout.
+  The new private repository is pushed through `cfabe27`; its Python 3.12/3.14
+  CI matrix passed on GitHub.
+- FacoWitt is running from its new checkout at the prototype's existing address.
+  The complete saved scenario and identities were preserved; the existing HA
+  entry reloads successfully against it and discovers all five currently attached
+  Ecowitt sensors. Local connection/scenario details remain in infrastructure
+  notes. The user reviewed the compact UI positively and approved committing and
+  pushing Atomic's extraction notes, optional test and development documentation
+  on 2026-11-15.
 
 ## Raw API diagnostics — 2026-11-11
 
@@ -652,6 +717,37 @@ directory is excluded from Git; keep shared project notes free of those details.
 
 ## API references
 
+### Public HTTP response evidence — 2026-11-12
+
+The user suggested shared API dumps as evidence for hardware we do not own.
+Useful first-hand examples found for conventional weather-station coverage:
+
+- [Meteodrenthe GW1100 article](https://blog.meteodrenthe.nl/2023/02/03/how-to-use-the-ecowitt-gateway-gw1000-gw1100-local-api/):
+  complete published `get_livedata_info` JSON, identified as GW1100A V2.1.3.
+  Includes `rain`, outdoor/wind readings, `0x04`, solar `0x15` in `w/m2`,
+  UV index `0x17`, internal readings and a temperature/humidity channel.
+- [Colin Waddell's display project](https://blog.colinwaddell.com/articles/custom-tft-screen-for-the-ecowitt-weather-station):
+  another complete live response with conventional rain, solar `0x15` in
+  `W/m2` and UV index `0x17`. Gateway model/firmware are not identified in
+  the response excerpt; do not infer them from the readings.
+- [Jeedom user report, 2025-12-01](https://community.jeedom.com/t/extraction-et-sauvegarde-fichier-json/145081):
+  live response includes conventional rain with `0x7C`, solar in `W/m2`, UV
+  index, VPD and ten-minute wind direction. No gateway model/firmware identified.
+- [WH69 user report](https://github.com/alexlenk/ecowitt_local/issues/3):
+  attached debug log supplies WH69/type-0 and WH31/type-6 registration records,
+  live group names and individual solar/UV readings. This is partial logged
+  evidence, not a complete untouched API response; no gateway firmware found.
+  The public attachment and a timestamped provenance record are retained locally.
+
+These are candidates for regression fixtures, not yet replayed in our tests.
+Published live responses corroborate solar `0x15` using irradiance units despite
+the specification's lux label; preserve response units and measurement meaning.
+They do not establish physical ownership of shared observations or supply complete
+registration/channel metadata for every reading. Prefer the users' supplied data
+over inferred ownership or automated implementation advice in issue comments.
+
+### Other references
+
 - **2026-11-08 alternative gateway-firmware feasibility:** Saved GW2000A V3.3.2
   static analysis identifies CMT2219A/CMT2300A initialization branches, radio
   register/FIFO access and individual Ecowitt sensor receive handlers before
@@ -1082,6 +1178,13 @@ building an expression language or implementing speculative rain attribution.
   with unknown values. Private reports are linked in local infrastructure notes.
 
 ## Remaining work
+
+- **2026-11-12 broader hardware support:** The user prioritised conventional
+  weather stations over PM2.5 as the next area to support without local hardware.
+  Review complete station payloads and existing conventional-rain mappings;
+  candidate gaps include solar/light, UV index, wind chill and heat index.
+  This is a proposed next pass, not implemented or hardware-verified support.
+  Preserve gateway ownership for shared weather observations and the deferrals below.
 
 - Singleton named-property diagnostics are implemented and reviewed (story #17).
   Channel-linked voltage diagnostics are implemented and visually reviewed too.

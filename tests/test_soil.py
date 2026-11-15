@@ -202,7 +202,8 @@ async def test_invalid_metadata_fails_poll(hass, aioclient_mock, endpoint, recor
         f"{BASE_URL}/get_cli_wh34",
         json=records if endpoint == "get_cli_wh34" else [],
     )
-    with pytest.raises(GatewayError, match="metadata"):
+    with pytest.raises(GatewayError, match="metadata") as error:
         await async_read_gateway(
             EcowittApiClient(BASE_URL, async_get_clientsession(hass))
         )
+    assert str(error.value).startswith(f"{endpoint}: ")
