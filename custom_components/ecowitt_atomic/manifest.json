@@ -4,6 +4,7 @@
   "categories": [ "garden_plants", "weather_alerts" ],
   "codeowners": ["@dozigden"],
   "config_flow": true,
+  "connectivity": [ "network" ],
   "documentation": "https://github.com/dozigden/ha-ecowitt-atomic",
   "integration_type": "hub",
   "iot_class": "local_polling",
