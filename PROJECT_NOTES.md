@@ -1,6 +1,6 @@
 # Ecowitt Atomic — project notes
 
-Last updated: 2026-12-03
+Last updated: 2026-12-04
 
 ## Keeping these notes current
 
@@ -257,7 +257,8 @@ directory is excluded from Git; keep shared project notes free of those details.
   Accepted versions are three numeric components with an optional `aN`, `bN` or
   `rcN` suffix; those suffixes mark GitHub prereleases. Packaging removes the
   optional `v` prefix from the manifest version, creates `ecowitt_atomic.zip`,
-  and attaches it with the contents of `RELEASE_NOTES.md` from the tagged commit.
+  and attests its build provenance with the SHA-pinned `actions/attest` action
+  before publishing it with `RELEASE_NOTES.md` from the tagged commit.
   Update that file for the upcoming release before tagging; Git history retains
   earlier versions. Source versions remain unchanged.
   Publishing a release manually no longer triggers packaging. No local packaging
