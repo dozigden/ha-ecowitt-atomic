@@ -6,16 +6,11 @@ from custom_components.ecowitt_atomic.api import normalize_base_url
 from custom_components.ecowitt_atomic.const import CONF_BASE_URL, CONF_MAC, DOMAIN
 from custom_components.ecowitt_atomic.models import GatewayInfo
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 BASE_URL = "http://gateway.example"
 MAC = "02:00:00:00:00:01"
 SECOND_MAC = "02:00:00:00:00:02"
-
-
-@pytest.fixture(autouse=True)
-def custom_integrations(enable_custom_integrations):
-    """Enable custom integrations."""
 
 
 @pytest.fixture(autouse=True)

@@ -15,7 +15,7 @@ import urllib.request
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DIRECTORY = ROOT.parent / "home-assistant-dev"
 DEFAULT_CREDENTIALS = ROOT / ".local/ha-dev-credentials.json"
-IMAGE = "ghcr.io/home-assistant/home-assistant:2026.10.2"
+IMAGE = "ghcr.io/home-assistant/home-assistant:2026.12.0"
 
 
 class DevelopmentError(Exception):

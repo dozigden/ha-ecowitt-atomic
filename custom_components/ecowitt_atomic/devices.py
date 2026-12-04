@@ -46,11 +46,9 @@ def ecowitt_device_info(
             flags=re.IGNORECASE,
         ).strip()
         if model:
-            info["model"] = model
+            info.model = model
     if registry.async_get_device_by_identifier(identifier, entry.entry_id) is None:
-        info["name"] = (
-            ecowitt_sensor.name if ecowitt_sensor else f"Ecowitt sensor {slot}"
-        )
+        info.name = ecowitt_sensor.name if ecowitt_sensor else f"Ecowitt sensor {slot}"
     return info
 
 
@@ -58,8 +56,8 @@ def ecowitt_device_info(
 def async_setup_devices(hass: HomeAssistant, entry: AtomicConfigEntry) -> None:
     """Create devices from registrations on setup and subsequent polls."""
     registry = dr.async_get(hass)
-    gateway = registry.async_get_or_create(
-        config_entry_id=entry.entry_id, **gateway_device_info(entry)
+    gateway = registry.async_get_or_create_from_info(
+        config_entry_id=entry.entry_id, device_info=gateway_device_info(entry)
     )
     coordinator = entry.runtime_data.coordinator
 
@@ -68,9 +66,9 @@ def async_setup_devices(hass: HomeAssistant, entry: AtomicConfigEntry) -> None:
         if not coordinator.last_update_success:
             return
         for slot in coordinator.data.ecowitt_sensors:
-            registry.async_get_or_create(
+            registry.async_get_or_create_from_info(
                 config_entry_id=entry.entry_id,
-                **ecowitt_device_info(entry, slot, gateway.id, registry),
+                device_info=ecowitt_device_info(entry, slot, gateway.id, registry),
             )
 
     entry.async_on_unload(coordinator.async_add_listener(discover))

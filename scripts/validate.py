@@ -18,7 +18,7 @@ def main() -> None:
     assert manifest["config_flow"] is True
     assert manifest["iot_class"] == "local_polling"
     assert hacs["filename"] == f"{COMPONENT.name}.zip"
-    assert hacs["homeassistant"] == "2026.10.2"
+    assert hacs["homeassistant"] == "2026.12.0"
     assert json.loads((COMPONENT / "strings.json").read_text()) == json.loads(
         (COMPONENT / "translations/en.json").read_text()
     )

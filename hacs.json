@@ -1,6 +1,6 @@
 {
   "name": "Ecowitt Atomic",
-  "homeassistant": "2026.10.2",
+  "homeassistant": "2026.12.0",
   "filename": "ecowitt_atomic.zip",
   "zip_release": true
 }

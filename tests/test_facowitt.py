@@ -4,7 +4,7 @@ from aiohttp import ClientSession
 from custom_components.ecowitt_atomic.api import EcowittApiClient
 from custom_components.ecowitt_atomic.const import CONF_BASE_URL, CONF_MAC, DOMAIN
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 facowitt = pytest.importorskip(
     "facowitt", reason="Install FacoWitt to run the optional simulator check"

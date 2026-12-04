@@ -1,6 +1,6 @@
 # Ecowitt Atomic — project notes
 
-Last updated: 2026-11-15
+Last updated: 2026-12-03
 
 ## Keeping these notes current
 
@@ -13,6 +13,20 @@ Project-specific agent instructions live in `AGENTS.md`. Keep machine-specific
 infrastructure addresses, configuration, and connectivity findings in
 [`.local/INFRASTRUCTURE.md`](.local/INFRASTRUCTURE.md). The entire `.local/`
 directory is excluded from Git; keep shared project notes free of those details.
+
+## Home Assistant 2026.12 compatibility — 2026-12-03
+
+- Raised the minimum Home Assistant version and development image to 2026.12.0.
+  The development environment pins Python 3.14.10 to match the Core release and
+  uses the matching `pytest-homeassistant` package.
+- Gateway and Ecowitt sensor registration pass `DeviceInfo` directly to
+  `async_get_or_create_from_info`. Model and name updates use dataclass
+  attributes. The registry keeps the remembered name when a device already
+  exists.
+- `scripts/check` passed on Home Assistant 2026.12.0 with 445 tests passing and
+  the optional FacoWitt test skipped. Device discovery and reload tests logged
+  no `DeviceInfo` deprecations. Pytest filters the known Home Assistant HTTP
+  and Backoff warnings without hiding other warnings.
 
 ## HA polling log finding — 2026-11-15
 
@@ -201,7 +215,7 @@ directory is excluded from Git; keep shared project notes free of those details.
 ## Confirmed direction
 
 - Integration setup checks the running Home Assistant version against
-  `MIN_HA_VERSION` (2026.10.2, matching HACS metadata), logs an upgrade message
+  `MIN_HA_VERSION` (2026.12.0, matching HACS metadata), logs an upgrade message
   and refuses setup on older versions, using the standard `AwesomeVersion` guard.
 - Project icon source: `assets/icon.svg`, supplied by the user on 2026-10-23.
   Original 1024 × 1024 SVG with a solid navy background; rendered successfully.
@@ -1054,11 +1068,8 @@ building an expression language or implementing speculative rain attribution.
 - Integration domain: `ecowitt_atomic`. UI setup creates one config entry and
   gateway device per normalized hardware MAC, with four sensor entities: indoor
   temperature, indoor humidity, absolute pressure, and relative pressure.
-- Development baseline: **Home Assistant 2026.10.2**, **Python 3.14.5**. The HA
-  release was checked on 2026-10-17 against [official package metadata](https://pypi.org/project/homeassistant/2026.10.2/)
-  and [release notes](https://www.home-assistant.io/blog/2026/10/07/release-202610/).
-  The Python pin was updated at the user's request on 2026-10-18. Dependencies
-  are locked in `uv.lock`.
+- Development baseline: **Home Assistant 2026.12.0**, **Python 3.14.10**.
+  Dependencies are locked in `uv.lock`. [Home Assistant package metadata](https://pypi.org/project/homeassistant/2026.12.0/)
 - Development dependencies are HA, its matching test plugin, mypy, and Ruff.
   Removed unused `pyotp` and `pyqrcode` on 2026-10-29; all 363 tests, including
   owner creation and onboarding, pass without them.
@@ -1236,8 +1247,8 @@ building an expression language or implementing speculative rain attribution.
   `RELEASE_NOTES.md`. At the user's direction, use HA-Absolute-Humidity's
   Marketplace badge and `marketplace_repository` redirect, adapted to this
   repository. Added the same badge to the README, inside Marketplace exclusion
-  markers as in the reference project. The Marketplace link requires HA 2026.11+; the integration itself
-  retains its 2026.10.2 minimum.
+  markers as in the reference project. The Marketplace link requires HA 2026.11+.
+  Release 0.1.1 required Home Assistant 2026.10.2.
 - **2026-11-08:** Added separate HACS and hassfest jobs to reusable CI, using
   BoardOil's `.github/workflows/validate.yml` as the reference. Both gate tagged
   releases. Added manifest codeowner and issue URL. Local validation with the

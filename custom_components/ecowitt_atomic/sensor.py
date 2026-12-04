@@ -30,8 +30,8 @@ async def async_setup_entry(
 ) -> None:
     """Restore registered entities and discover mapped capabilities."""
     device_registry = dr.async_get(hass)
-    gateway = device_registry.async_get_or_create(
-        config_entry_id=entry.entry_id, **gateway_device_info(entry)
+    gateway = device_registry.async_get_or_create_from_info(
+        config_entry_id=entry.entry_id, device_info=gateway_device_info(entry)
     )
     async_add_entities(
         GatewaySensor(entry, description) for description in GATEWAY_SENSOR_DESCRIPTIONS

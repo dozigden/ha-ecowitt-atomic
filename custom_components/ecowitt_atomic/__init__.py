@@ -45,7 +45,7 @@ async def async_setup(
     return True
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: AtomicConfigEntry) -> bool:
+async def async_setup_entry(hass: HomeAssistant, entry: AtomicConfigEntry) -> None:
     """Set up a gateway."""
     try:
         base_url = normalize_base_url(entry.data.get(CONF_BASE_URL))
@@ -65,12 +65,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: AtomicConfigEntry) -> bo
     entry.runtime_data = GatewayData(info, coordinator)
     async_setup_devices(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    return True
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: AtomicConfigEntry) -> bool:
+async def async_unload_entry(hass: HomeAssistant, entry: AtomicConfigEntry) -> None:
     """Unload a gateway."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
 async def async_remove_config_entry_device(

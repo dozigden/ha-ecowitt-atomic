@@ -7,7 +7,7 @@ from custom_components.ecowitt_atomic.diagnostics import (
     async_get_config_entry_diagnostics,
 )
 import pytest
-from pytest_homeassistant_custom_component.common import (
+from pytest_homeassistant.common import (
     MockConfigEntry,
     async_fire_time_changed,
 )
